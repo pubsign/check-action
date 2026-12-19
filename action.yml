@@ -1,0 +1,51 @@
+name: "Public Sign (_pubsign) Check"
+description: "Check a domain's _pubsign DNSSEC TXT anchor, RFC 9530 Content-Digest, and RFC 9421 Ed25519 signature."
+author: "Trooth, LLC"
+branding:
+  icon: "shield"
+  color: "green"
+inputs:
+  domain:
+    description: "Public domain to check (e.g. pubsign.org)"
+    required: true
+  require_dnssec:
+    description: "Fail if DNSSEC AD bit is false (true/false)"
+    required: false
+    default: "false"
+  api_endpoint:
+    description: "Optional conformance API base URL override"
+    required: false
+    default: "https://pubsign.org/api/v1/check"
+outputs:
+  ok:
+    description: "true if all checks passed"
+    value: ${{ steps.check.outputs.ok }}
+  dnssec_ad:
+    description: "true if DNSSEC AD bit was set"
+    value: ${{ steps.check.outputs.dnssec_ad }}
+runs:
+  using: "composite"
+  steps:
+    - id: check
+      shell: bash
+      env:
+        PUBSIGN_DOMAIN: ${{ inputs.domain }}
+        PUBSIGN_REQUIRE_DNSSEC: ${{ inputs.require_dnssec }}
+        PUBSIGN_API_ENDPOINT: ${{ inputs.api_endpoint }}
+      run: |
+        node --input-type=module -e '
+          import fs from "node:fs";
+          const domain = (process.env.PUBSIGN_DOMAIN || "").trim();
+          const reqDnssec = process.env.PUBSIGN_REQUIRE_DNSSEC === "true";
+          const base = (process.env.PUBSIGN_API_ENDPOINT || "https://pubsign.org/api/v1/check").replace(/\/+$/, "");
+          if (!domain) { console.error("domain input is required"); process.exit(1); }
+          const res = await fetch(`${base}?domain=${encodeURIComponent(domain)}&fresh=1`);
+          if (res.status !== 200) { console.error(`HTTP ${res.status} from ${base}`); process.exit(1); }
+          const data = await res.json();
+          const ok = Boolean(data.ok) && (!reqDnssec || Boolean(data.dnssec_ad));
+          if (process.env.GITHUB_OUTPUT) {
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `ok=${ok}\ndnssec_ad=${Boolean(data.dnssec_ad)}\n`);
+          }
+          console.log(JSON.stringify({ domain: data.domain, ok, dnssec_ad: Boolean(data.dnssec_ad), kid: data.kid || null, error: data.error || null }, null, 2));
+          if (!ok) process.exit(1);
+        '
