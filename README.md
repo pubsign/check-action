@@ -1,19 +1,31 @@
-# Public Sign (`_pubsign`) GitHub Action
+# Public Sign Check Action
 
-Check your domain's `_pubsign` DNSSEC TXT anchor, RFC 9530 `Content-Digest`, and RFC 9421 Ed25519 signature automatically on every deploy or schedule.
+[![Action CI](https://github.com/pubsign/check-action/actions/workflows/ci.yml/badge.svg)](https://github.com/pubsign/check-action/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+The official GitHub Action to verify `_pubsign` DNS TXT anchors, `/.well-known/pubsign` Ed25519 JWKS, and RFC 9421 + RFC 9530 signed responses in CI.
+
+## Requirements
+
+- GitHub Actions runner (`ubuntu-latest`, `macos-latest`, or `windows-latest`)
 
 ## Usage
 
+Add this step to any workflow to verify your domain's `_pubsign` deployment on every push or schedule:
+
 ```yaml
-- name: Check _pubsign authorship
+- name: Verify _pubsign domain record
   uses: pubsign/check-action@v1
   with:
-    domain: pubsign.org
-    require_dnssec: "true"
+    domain: example.com
 ```
 
-## Security
+## Documentation & Support
 
-- Strict `env:` input binding (zero `${{ inputs.* }}` shell interpolation).
-- Zero runtime dependencies (uses Node.js built-in `fetch`).
-- Apache-2.0 licensed (`NOTICE` included).
+- Specification & guides: https://pubsign.org
+- Protocol repository: https://github.com/pubsign/pubsign
+- Security disclosures: [Security Policy](https://github.com/pubsign/.github/blob/main/SECURITY.md)
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
